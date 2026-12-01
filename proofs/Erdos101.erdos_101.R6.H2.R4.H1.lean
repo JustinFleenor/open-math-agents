@@ -1,135 +1,129 @@
 import OMAReductions.R_Erdos101_erdos_101_R6_H2_R4
-import Mathlib
+import Mathlib.Tactic
 
--- Step Erdos101.erdos_101.R6.H2.R4.H1: hypothesis H1 of reduction Erdos101.erdos_101.R6.H2.R4
--- Credit: @futurum-dev
--- Uses dual_star_degree_bound of the reduction file.
+/-!
+# Step Erdos101.erdos_101.R6.H2.R4.H1
+Credit: @JustinFleenor
+-/
 
-/-! Dyadic pigeonhole on the degrees deg(a) = |{q in Q : a incident to q}|. With n = |A| and m = ceil(eta n) every
-degree lies in [m, n / 3], hence in a dyadic window [m 2^j, m 2^(j+1)) with 2^j <= 1 / (3 eta), so j <= K = ceil(1 / eta).
-One of the K + 1 windows contains at least n / (K + 1) points of A (integer division), which is at least
-n / (2 (K + 1)) once n >= K + 1. Take B that window, D = m 2^j and c = min(1, eta) / (2 (K + 1)). -/
+open EuclideanGeometry
+open scoped Classical
 
-open EuclideanGeometry in
-open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R4.H1 := by
   intro η hη
-  have hk1 : (0 : ℝ) < 2 * ((⌈1 / η⌉₊ : ℝ) + 1) := by positivity
-  refine ⟨min 1 η / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)), div_pos (lt_min one_pos hη) hk1, ⌈1 / η⌉₊ + 1, ?_⟩
-  intro A Q hN h4 hQ4 hdeg hQ
-  have hnpos : 0 < A.card := by omega
-  have hnposR : (0 : ℝ) < (A.card : ℝ) := by exact_mod_cast hnpos
-  have hm1 : η * (A.card : ℝ) ≤ (⌈η * (A.card : ℝ)⌉₊ : ℝ) := Nat.le_ceil _
-  have hmpos : 0 < ⌈η * (A.card : ℝ)⌉₊ := Nat.ceil_pos.mpr (by positivity)
-  have hlow : ∀ a ∈ A, ⌈η * (A.card : ℝ)⌉₊ ≤ (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card :=
-    fun a ha => Nat.ceil_le.mpr (hdeg a ha)
-  have hup : ∀ a ∈ A, 3 * (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card ≤ A.card - 1 :=
-    fun a ha => OMA.R_Erdos101_erdos_101_R6_H2_R4.dual_star_degree_bound hQ4 ha
-  -- the dyadic window of a point
-  have hwin : ∀ a ∈ A,
-      ⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-          ⌈η * (A.card : ℝ)⌉₊) ≤ (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card ∧
-      (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card <
-        2 * (⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-          ⌈η * (A.card : ℝ)⌉₊)) := by
+  let M : ℕ := ⌈1 / η⌉₊ + 1
+  have hM_pos : 0 < M := by positivity
+  have hM_real : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM_pos
+  let c : ℝ := min (1 / (M : ℝ)) (η / (M : ℝ))
+  have hc_pos : 0 < c := lt_min (by positivity) (by positivity)
+  refine ⟨c, hc_pos, 1, ?_⟩
+  intro A Q hAN _ hQ4 hAdeg _
+  let deg : ℝ² → ℕ := fun a => (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card
+  let d0 : ℕ := ⌈η * (A.card : ℝ)⌉₊
+  have hA_pos : (0 : ℝ) < (A.card : ℝ) := by exact_mod_cast hAN
+  have hd0_ge_real : η * (A.card : ℝ) ≤ (d0 : ℝ) := Nat.le_ceil _
+  have hd0_pos : 0 < d0 := Nat.ceil_pos.mpr (by positivity)
+  let bucket : ℕ → Finset ℝ² :=
+    fun k => A.filter (fun a => d0 * 2 ^ k ≤ deg a ∧ deg a < 2 * (d0 * 2 ^ k))
+  have hcover : A ⊆ (Finset.range M).biUnion bucket := by
     intro a ha
-    have ht : (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊ ≠ 0 :=
-      (Nat.div_pos (hlow a ha) hmpos).ne'
-    have e1 := Nat.pow_log_le_self 2 ht
-    have e2 := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2)
-      ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊)
-    have e3 := Nat.div_mul_le_self (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card
-      ⌈η * (A.card : ℝ)⌉₊
-    have e4 := Nat.lt_mul_div_succ (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card hmpos
-    constructor
-    · calc ⌈η * (A.card : ℝ)⌉₊ * 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-            ⌈η * (A.card : ℝ)⌉₊)
-          ≤ ⌈η * (A.card : ℝ)⌉₊ * ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-            ⌈η * (A.card : ℝ)⌉₊) := Nat.mul_le_mul_left _ e1
-        _ ≤ _ := by rw [mul_comm]; exact e3
-    · calc (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card
-          < ⌈η * (A.card : ℝ)⌉₊ * ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-            ⌈η * (A.card : ℝ)⌉₊ + 1) := e4
-        _ ≤ ⌈η * (A.card : ℝ)⌉₊ * 2 ^ (Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-            ⌈η * (A.card : ℝ)⌉₊) + 1) := Nat.mul_le_mul_left _ e2
-        _ = _ := by rw [pow_succ]; ring
-  have hmaps : ∀ a ∈ A, Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-      ⌈η * (A.card : ℝ)⌉₊) ∈ Finset.range (⌈1 / η⌉₊ + 1) := by
-    intro a ha
-    have w := (hwin a ha).1
-    have u := hup a ha
-    have wR : (⌈η * (A.card : ℝ)⌉₊ : ℝ) * (2 : ℝ) ^ Nat.log 2
-        ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊) ≤
-        ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card : ℝ) := by exact_mod_cast w
-    have uR : ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card : ℝ) ≤ (A.card : ℝ) := by
-      have : (Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card ≤ A.card := by omega
-      exact_mod_cast this
-    have hp : (0 : ℝ) ≤ (2 : ℝ) ^ Nat.log 2
-        ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊) := by positivity
-    have h1 : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) * η * (A.card : ℝ) ≤ 1 * (A.card : ℝ) := by
-      have := mul_le_mul_of_nonneg_right hm1 hp
-      nlinarith
-    have h2 : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) * η ≤ 1 := le_of_mul_le_mul_right h1 hnposR
-    have h3 : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) ≤ 1 / η := (le_div_iff₀ hη).mpr h2
-    have h4' : (2 : ℝ) ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) ≤ (⌈1 / η⌉₊ : ℝ) := h3.trans (Nat.le_ceil _)
-    have h5 : 2 ^ Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) ≤ ⌈1 / η⌉₊ := by exact_mod_cast h4'
-    have h6 := Nat.lt_two_pow_self (n := Nat.log 2
-      ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card / ⌈η * (A.card : ℝ)⌉₊))
-    exact Finset.mem_range.mpr (by omega)
-  obtain ⟨j0, -, hB⟩ := Finset.exists_le_card_fiber_of_mul_le_card_of_maps_to hmaps
-    ⟨0, Finset.mem_range.mpr (Nat.succ_pos _)⟩
-    (n := A.card / (⌈1 / η⌉₊ + 1)) (by rw [Finset.card_range]; exact Nat.mul_div_le _ _)
-  have hq1 : 1 ≤ A.card / (⌈1 / η⌉₊ + 1) := Nat.div_pos hN (Nat.succ_pos _)
-  have hlt := Nat.lt_mul_div_succ A.card (Nat.succ_pos ⌈1 / η⌉₊)
-  have hBR : (A.card : ℝ) / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) ≤
-      ((A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) = j0)).card : ℝ) := by
-    have hq1R : (1 : ℝ) ≤ ((A.card / (⌈1 / η⌉₊ + 1) : ℕ) : ℝ) := by exact_mod_cast hq1
-    have hltR : (A.card : ℝ) < ((⌈1 / η⌉₊ : ℝ) + 1) * (((A.card / (⌈1 / η⌉₊ + 1) : ℕ) : ℝ) + 1) := by
-      exact_mod_cast hlt
-    have hBR' : ((A.card / (⌈1 / η⌉₊ + 1) : ℕ) : ℝ) ≤
-        ((A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-          ⌈η * (A.card : ℝ)⌉₊) = j0)).card : ℝ) := by exact_mod_cast hB
-    rw [div_le_iff₀ hk1]
-    have hK : (0 : ℝ) ≤ (⌈1 / η⌉₊ : ℝ) := Nat.cast_nonneg _
-    nlinarith
-  have hBpos : 0 < (A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) = j0)).card := lt_of_lt_of_le hq1 hB
-  have hDR : η * (A.card : ℝ) ≤ ((⌈η * (A.card : ℝ)⌉₊ * 2 ^ j0 : ℕ) : ℝ) := by
-    have : ⌈η * (A.card : ℝ)⌉₊ ≤ ⌈η * (A.card : ℝ)⌉₊ * 2 ^ j0 :=
-      Nat.le_mul_of_pos_right _ (by positivity)
-    have hR : (⌈η * (A.card : ℝ)⌉₊ : ℝ) ≤ ((⌈η * (A.card : ℝ)⌉₊ * 2 ^ j0 : ℕ) : ℝ) := by
-      exact_mod_cast this
-    linarith
-  have hc1 : min 1 η / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) ≤ 1 / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) :=
-    div_le_div_of_nonneg_right (min_le_left _ _) hk1.le
-  have hc2 : min 1 η / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) ≤ η / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) :=
-    div_le_div_of_nonneg_right (min_le_right _ _) hk1.le
-  refine ⟨A.filter (fun a => Nat.log 2 ((Q.filter (fun q => q 1 = a 0 * q 0 - a 1)).card /
-        ⌈η * (A.card : ℝ)⌉₊) = j0), ⌈η * (A.card : ℝ)⌉₊ * 2 ^ j0, Finset.filter_subset _ _, ?_, hDR,
-    ?_, ?_, ?_⟩
-  · have := mul_le_mul_of_nonneg_right hc1 hnposR.le
-    have e : 1 / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) * (A.card : ℝ) =
-        (A.card : ℝ) / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) := by ring
-    linarith
-  · obtain ⟨a, ha⟩ := Finset.card_pos.mp hBpos
-    obtain ⟨haA, hj⟩ := Finset.mem_filter.mp ha
-    have w := (hwin a haA).1
-    rw [hj] at w
-    have u := hup a haA
+    have hge_real : η * (A.card : ℝ) ≤ (deg a : ℝ) := hAdeg a ha
+    have hd0_le : d0 ≤ deg a := Nat.ceil_le.mpr hge_real
+    have hdeg_le_A : deg a ≤ A.card := by
+      have h3 := OMA.R_Erdos101_erdos_101_R6_H2_R4.dual_star_degree_bound hQ4 ha
+      change 3 * deg a ≤ A.card - 1 at h3
+      omega
+    let q : ℕ := deg a / d0
+    have hq_pos : 0 < q := Nat.div_pos hd0_le hd0_pos
+    have hq_le_M : q ≤ M := by
+      have hceil : (1 / η : ℝ) ≤ (⌈1 / η⌉₊ : ℝ) := Nat.le_ceil _
+      have h1_le : (1 : ℝ) ≤ η * (M : ℝ) := by
+        have hlt : (1 / η : ℝ) < (M : ℝ) := by
+          dsimp only [M]
+          push_cast
+          linarith
+        have := (div_lt_iff₀ hη).mp hlt
+        linarith
+      have hA_le_Md0 : (A.card : ℝ) ≤ (M : ℝ) * (d0 : ℝ) := by
+        calc
+          (A.card : ℝ) = 1 * (A.card : ℝ) := by ring
+          _ ≤ (η * (M : ℝ)) * (A.card : ℝ) :=
+              mul_le_mul_of_nonneg_right h1_le hA_pos.le
+          _ = (M : ℝ) * (η * (A.card : ℝ)) := by ring
+          _ ≤ (M : ℝ) * (d0 : ℝ) :=
+              mul_le_mul_of_nonneg_left hd0_ge_real hM_real.le
+      have hnat_le : deg a ≤ M * d0 := by
+        have h1 : (deg a : ℝ) ≤ (A.card : ℝ) := by exact_mod_cast hdeg_le_A
+        exact_mod_cast h1.trans hA_le_Md0
+      exact Nat.div_le_of_le_mul (by linarith)
+    let k : ℕ := Nat.log 2 q
+    have hpow_le : 2 ^ k ≤ q := Nat.pow_log_le_self 2 hq_pos.ne'
+    have hlt_pow : q < 2 ^ (k + 1) := Nat.lt_pow_succ_log_self (by norm_num) q
+    have hk_lt_M : k < M := by
+      have hk_lt_pow : k < 2 ^ k := Nat.lt_two_pow_self
+      omega
+    have hlo : d0 * 2 ^ k ≤ deg a := by
+      calc
+        d0 * 2 ^ k ≤ d0 * q := Nat.mul_le_mul_left d0 hpow_le
+        _ ≤ deg a := Nat.mul_div_le (deg a) d0
+    have hhi : deg a < 2 * (d0 * 2 ^ k) := by
+      have hdiv_mod : d0 * q + deg a % d0 = deg a := Nat.div_add_mod (deg a) d0
+      have hmod_lt : deg a % d0 < d0 := Nat.mod_lt (deg a) hd0_pos
+      have hq1_le : q + 1 ≤ 2 * 2 ^ k := by
+        rw [pow_succ'] at hlt_pow
+        omega
+      calc
+        deg a = d0 * q + deg a % d0 := hdiv_mod.symm
+        _ < d0 * q + d0 := by omega
+        _ = d0 * (q + 1) := by ring
+        _ ≤ d0 * (2 * 2 ^ k) := Nat.mul_le_mul_left d0 hq1_le
+        _ = 2 * (d0 * 2 ^ k) := by ring
+    exact Finset.mem_biUnion.mpr ⟨k, Finset.mem_range.mpr hk_lt_M,
+      Finset.mem_filter.mpr ⟨ha, hlo, hhi⟩⟩
+  have hsum_ge : A.card ≤ ∑ k ∈ Finset.range M, (bucket k).card :=
+    (Finset.card_le_card hcover).trans Finset.card_biUnion_le
+  obtain ⟨k, hk_mem, hk_max⟩ :=
+    Finset.exists_max_image (Finset.range M) (fun k => (bucket k).card) ⟨0, Finset.mem_range.mpr hM_pos⟩
+  have hM_mul_ge : A.card ≤ M * (bucket k).card := by
+    calc
+      A.card ≤ ∑ j ∈ Finset.range M, (bucket j).card := hsum_ge
+      _ ≤ ∑ _j ∈ Finset.range M, (bucket k).card := Finset.sum_le_sum fun j hj => hk_max j hj
+      _ = M * (bucket k).card := by simp
+  have hBk_pos : 0 < (bucket k).card := by
+    by_contra h0
+    have hz : (bucket k).card = 0 := by omega
+    rw [hz, mul_zero] at hM_mul_ge
     omega
-  · have h1 := mul_le_mul_of_nonneg_right hc2 (sq_nonneg (A.card : ℝ))
-    have e : η / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) * (A.card : ℝ) ^ 2 =
-        (A.card : ℝ) / (2 * ((⌈1 / η⌉₊ : ℝ) + 1)) * (η * (A.card : ℝ)) := by ring
-    have h2 := mul_le_mul hBR hDR (by positivity) (Nat.cast_nonneg _)
+  obtain ⟨a0, ha0⟩ := Finset.card_pos.mp hBk_pos
+  obtain ⟨ha0A, ha0_lo, _⟩ := Finset.mem_filter.mp ha0
+  let D : ℕ := d0 * 2 ^ k
+  have hD_ge_d0 : d0 ≤ D := by
+    dsimp only [D]
+    have : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by norm_num)
+    exact Nat.le_mul_of_pos_right d0 this
+  have hD_ge_real : η * (A.card : ℝ) ≤ (D : ℝ) :=
+    hd0_ge_real.trans (by exact_mod_cast hD_ge_d0)
+  have h3D_le : 3 * D ≤ A.card := by
+    have h3 := OMA.R_Erdos101_erdos_101_R6_H2_R4.dual_star_degree_bound hQ4 ha0A
+    change 3 * deg a0 ≤ A.card - 1 at h3
+    have hD_le_deg : D ≤ deg a0 := ha0_lo
+    omega
+  have hBcard_real : (1 / (M : ℝ)) * (A.card : ℝ) ≤ ((bucket k).card : ℝ) := by
+    have hcast : (A.card : ℝ) ≤ (M : ℝ) * ((bucket k).card : ℝ) := by exact_mod_cast hM_mul_ge
+    rw [one_div, inv_mul_le_iff₀ hM_real]
     linarith
+  have hc_le1 : c ≤ 1 / (M : ℝ) := min_le_left _ _
+  have hc_le2 : c ≤ η / (M : ℝ) := min_le_right _ _
+  refine ⟨bucket k, D, Finset.filter_subset _ A, ?_, hD_ge_real, h3D_le, ?_, ?_⟩
+  · calc
+      c * (A.card : ℝ) ≤ (1 / (M : ℝ)) * (A.card : ℝ) :=
+          mul_le_mul_of_nonneg_right hc_le1 hA_pos.le
+      _ ≤ ((bucket k).card : ℝ) := hBcard_real
+  · calc
+      c * (A.card : ℝ) ^ 2 ≤ (η / (M : ℝ)) * (A.card : ℝ) ^ 2 :=
+          mul_le_mul_of_nonneg_right hc_le2 (sq_nonneg _)
+      _ = ((1 / (M : ℝ)) * (A.card : ℝ)) * (η * (A.card : ℝ)) := by ring
+      _ ≤ ((bucket k).card : ℝ) * (D : ℝ) :=
+          mul_le_mul hBcard_real hD_ge_real (by positivity) (by positivity)
   · intro a ha
-    obtain ⟨haA, hj⟩ := Finset.mem_filter.mp ha
-    have w := hwin a haA
-    rw [hj] at w
-    exact w
+    exact (Finset.mem_filter.mp ha).2
